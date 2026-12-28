@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Parts Store</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#eef1f4;color:#1c2430}
+header{background:#1c2430;color:#fff;border-bottom:6px solid #ffc400;padding:1rem;font-weight:700}
+main{max-width:40rem;margin:auto;padding:1rem}
+input,select,button{font:inherit;padding:.6rem;border:1px solid #9aa4b2;border-radius:4px}
+.search{display:grid;gap:.5rem}
+button{background:#ffc400;color:#1c2430;border:0;font-weight:700}
+article{background:#fff;padding:1rem;margin:.75rem 0;border-left:4px solid #1c2430}
+h3{margin:0}
+</style>
+</head>
+<body>
+<header>Auto Parts Store</header>
+<main>
+<h1>Find parts for your car</h1>
+<div class="search">
+<input id="q" placeholder="Search parts" aria-label="Search parts">
+<select id="make" aria-label="Car make"><option value="">All car makes</option><option>Honda</option><option>Hyundai</option><option>Maruti</option></select>
+<select id="cat" aria-label="Category"><option value="">All categories</option><option>Brakes</option><option>Electrical</option><option>Engine</option><option>Lights</option><option>Tools</option><option>Tyres</option></select>
+</div>
+<div id="list"></div>
+<h2>Your cart</h2>
+<div id="cart"></div>
+</main>
+<script>
+// id, name, category, car make, price (rupees), stock
+const parts = [
+  [1,"Front brake pads","Brakes","Maruti",1200,10],
+  [2,"Car battery 35Ah","Electrical","Hyundai",4500,5],
+  [3,"Tubeless tyre 14 inch","Tyres","Maruti",3800,12],
+  [4,"Oil filter","Engine","Honda",350,30],
+  [5,"LED headlight bulbs","Lights","Hyundai",1500,8],
+  [6,"Tool kit","Tools","Any",900,15]
+];
+const $ = id => document.getElementById(id);
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem("cart")) || {}; } catch (e) {}
+
+function showParts() {
+  const q = $("q").value.trim().toLowerCase(), make = $("make").value, cat = $("cat").value;
+  const found = parts.filter(([, name, c, m]) =>
+    name.toLowerCase().includes(q) && (!cat || c === cat) && (!make || m === make || m === "Any"));
+  $("list").innerHTML = found.map(([id, name, c, m, price, stock]) =>
+    `<article><h3>${name}</h3><p>${c}. Fits: ${m}. In stock: ${stock}.</p>
+     <b>₹${price}</b> <button onclick="add(${id})">Add to cart</button></article>`
+  ).join("") || "<p>No parts found. Try a different search.</p>";
+}
+function showCart() {
+  let total = 0;
+  const rows = parts.filter(p => cart[p[0]]).map(([id, name, , , price]) => {
+    total += price * cart[id];
+    return `<article><h3>${name}</h3><p>${cart[id]} × ₹${price}</p><button onclick="removeItem(${id})">Remove</button></article>`;
+  });
+  $("cart").innerHTML = rows.length ? rows.join("") + `<h3>Total: ₹${total}</h3>` : "<p>Your cart is empty.</p>";
+}
+function save() {
+  try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {}
+  showCart();
+}
+function add(id) {
+  const stock = parts.find(p => p[0] === id)[5];
+  cart[id] = Math.min((cart[id] || 0) + 1, stock);
+  save();
+}
+function removeItem(id) { delete cart[id]; save(); }
+["q", "make", "cat"].forEach(id => $(id).addEventListener("input", showParts));
+showParts();
+showCart();
+</script>
+</body>
+</html>
